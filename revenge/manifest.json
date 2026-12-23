@@ -1,0 +1,10 @@
+{  
+  "name": "Aired Chains",  
+  "description": "Emoji reaction chains: aired, clown, and heart.",  
+  "authors": [{ "name": "6lu (blu)", "id": "0" }],  
+  "main": "index.js",  
+  "hash": "1",  
+  "vendetta": {  
+    "icon": "ic_emoji"  
+  }  
+}
