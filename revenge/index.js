@@ -4,23 +4,46 @@
     log("start() called");
 
     try {
-      const { cleanup, unscoped } = api;
-      const flux = unscoped?.discord?.flux;
-      const modules = unscoped?.modules;
-      const metro = modules?.metro || modules;
-      const finder = metro?.findByProps || modules?.findByProps;
-      const RestAPI =
-        finder?.("getAPIBaseURL") || finder?.("get", "post", "del");
-
-      log("flux:", !!flux, "RestAPI:", !!RestAPI);
-      if (!flux || !RestAPI) {
-        log("missing flux or RestAPI — aborting");
+      // ====================================================
+      // 1. ACCESS FLUX VIA api.unscoped (357.17 API)
+      // ====================================================
+      const unscoped = api.unscoped;
+      if (!unscoped) {
+        log("api.unscoped missing — aborting");
         return;
       }
 
-      // ======================================================
-      // CHAINS
-      // ======================================================
+      const flux = unscoped.discord?.flux;
+      if (!flux || typeof flux.onFluxEventDispatched !== "function") {
+        log("flux.onFluxEventDispatched not found — aborting");
+        return;
+      }
+
+      // ====================================================
+      // 2. FIND REST API VIA MODULE FINDERS
+      // ====================================================
+      const modules = unscoped.modules;
+      const metro = modules?.metro || modules;
+      const finder = metro?.findByProps || modules?.findByProps;
+      if (!finder) {
+        log("module finder not found — aborting");
+        return;
+      }
+
+      const RestAPI =
+        finder("getAPIBaseURL") ||
+        finder("get", "post", "put", "del") ||
+        finder("get", "post");
+      if (!RestAPI) {
+        log("RestAPI module not found — aborting");
+        return;
+      }
+
+      log("flux ✓", "RestAPI ✓");
+
+      // ====================================================
+      // 3. CHAIN DATA (unchanged from your save)
+      // ====================================================
       const CHAINS = [
         {
           id: "aired",
@@ -148,15 +171,7 @@
           await new Promise((r) => setTimeout(r, 400));
         }
 
-        log(
-          "done",
-          chain.label,
-          ok + "/" + list.length,
-          "channel",
-          channelId,
-          "msg",
-          messageId
-        );
+        log("done", chain.label, ok + "/" + list.length, "channel", channelId, "msg", messageId);
       }
 
       function onReactionAdd(data) {
@@ -180,24 +195,19 @@
           if (processed.has(key)) continue;
           processed.add(key);
 
-          log(
-            "trigger",
-            chain.label,
-            isSuper ? "(SUPER)" : "",
-            "channel",
-            channelId,
-            "msg",
-            messageId
-          );
+          log("trigger", chain.label, isSuper ? "(SUPER)" : "", "channel", channelId, "msg", messageId);
           fireChain(chain, channelId, messageId, isSuper);
         }
       }
 
+      // ====================================================
+      // 4. SUBSCRIBE + CLEANUP
+      // ====================================================
       const unsubscribe = flux.onFluxEventDispatched(
         "MESSAGE_REACTION_ADD",
         onReactionAdd
       );
-      cleanup(unsubscribe);
+      api.cleanup(unsubscribe);
 
       log("subscribed to MESSAGE_REACTION_ADD");
     } catch (e) {
