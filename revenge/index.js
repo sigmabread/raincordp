@@ -4,9 +4,6 @@
     log("start() called");
 
     try {
-      // ====================================================
-      // 1. ACCESS FLUX VIA api.unscoped (357.17 API)
-      // ====================================================
       const unscoped = api.unscoped;
       if (!unscoped) {
         log("api.unscoped missing — aborting");
@@ -20,29 +17,50 @@
       }
 
       // ====================================================
-      // 2. FIND REST API VIA MODULE FINDERS
+      // 1. FIND RESTAPI USING THE DOCUMENTED MODULE FINDER
       // ====================================================
-      const modules = unscoped.modules;
-      const metro = modules?.metro || modules;
-      const finder = metro?.findByProps || modules?.findByProps;
-      if (!finder) {
-        log("module finder not found — aborting");
+      const { lookupModule } = unscoped.modules?.finders || {};
+      if (!lookupModule) {
+        log("lookupModule not found — aborting");
         return;
       }
 
-      const RestAPI =
-        finder("getAPIBaseURL") ||
-        finder("get", "post", "put", "del") ||
-        finder("get", "post");
+      // Try multiple property names that RestAPI modules commonly expose.
+      const candidateProps = [
+        "getAPIBaseURL",
+        "get",
+        "post",
+        "put",
+        "del",
+        "patch",
+      ];
+
+      let RestAPI = null;
+      let foundProp = null;
+
+      for (const prop of candidateProps) {
+        const [mod] = lookupModule(
+          unscoped.modules?.finders?.filters?.withProps(prop)
+        );
+        if (mod) {
+          RestAPI = mod;
+          foundProp = prop;
+          log(`RestAPI found via property: "${prop}"`);
+          break;
+        }
+      }
+
       if (!RestAPI) {
-        log("RestAPI module not found — aborting");
+        log(
+          "RestAPI not found via common properties. Check debug logs for available modules."
+        );
         return;
       }
 
       log("flux ✓", "RestAPI ✓");
 
       // ====================================================
-      // 3. CHAIN DATA (unchanged from your save)
+      // 2. CHAIN DATA (unchanged from your save)
       // ====================================================
       const CHAINS = [
         {
@@ -201,7 +219,7 @@
       }
 
       // ====================================================
-      // 4. SUBSCRIBE + CLEANUP
+      // 3. SUBSCRIBE AND CLEANUP
       // ====================================================
       const unsubscribe = flux.onFluxEventDispatched(
         "MESSAGE_REACTION_ADD",
@@ -213,5 +231,5 @@
     } catch (e) {
       console.error("[AiredChains] start error", e);
     }
-  }
-})
+  },
+});
