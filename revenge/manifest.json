@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "com.blu.airedchains",
+  "name": "Aired Chains",
+  "description": "Emoji reaction chains: aired, clown, and heart.",
+  "author": "6lu (blu)",
+  "version": "1.0.0",
+  "dependencies": {
+    "revenge.api": { "version": ">=1" },
+    "discord": { "version": "*" }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}
